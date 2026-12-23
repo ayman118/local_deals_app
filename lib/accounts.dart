@@ -1,5 +1,4 @@
-import 'dart:convert';
-import 'dart:math';
+import 'product_card.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -22,15 +21,15 @@ class AccountPanel extends StatelessWidget {
           children: [
             Text(
               store.admin
-                  ? 'Administrator'
+                  ? 'Administrateur'
                   : store.signedIn
-                  ? 'My account'
-                  : 'Guest',
+                  ? 'Mon compte'
+                  : 'Invité',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 5),
             Text(
-              store.email ?? 'Sign in to save your favorites and alerts to your own account. Guest data stays on this device.',
+              store.email ?? 'Connectez-vous pour synchroniser vos favoris et alertes. Les données invité restent sur cet appareil.',
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -45,12 +44,12 @@ class AccountPanel extends StatelessWidget {
                         barrierDismissible: false,
                         builder: (_) => Credentials(store, register),
                       ),
-                      child: Text(register ? 'Create account' : 'Sign in'),
+                      child: Text(register ? 'Créer un compte' : 'Connexion'),
                     ),
                 if (store.admin)
                   FilledButton.icon(
-                    icon: const Icon(Icons.bug_report_outlined),
-                    label: const Text('Admin tools'),
+                    icon: const Icon(Icons.dashboard_outlined),
+                    label: const Text('Administration'),
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
@@ -61,7 +60,7 @@ class AccountPanel extends StatelessWidget {
                 if (store.signedIn)
                   OutlinedButton(
                     onPressed: store.logout,
-                    child: const Text('Sign out'),
+                    child: const Text('Déconnexion'),
                   ),
               ],
             ),
@@ -82,6 +81,7 @@ class Credentials extends StatefulWidget {
 
 class _CredentialsState extends State<Credentials> {
   final address = TextEditingController(), password = TextEditingController();
+  late bool register = widget.register;
   bool busy = false, hidden = true;
   String? error;
   @override
@@ -98,7 +98,7 @@ class _CredentialsState extends State<Credentials> {
       error = null;
     });
     final problem = await widget.store.authenticate(
-      widget.register,
+      register,
       address.text,
       password.text,
     );
@@ -115,7 +115,7 @@ class _CredentialsState extends State<Credentials> {
 
   @override
   Widget build(BuildContext context) {
-    final action = widget.register ? 'Create account' : 'Sign in';
+    final action = register ? 'Créer un compte' : 'Connexion';
     return PopScope(
       canPop: !busy,
       child: AlertDialog(
@@ -132,7 +132,7 @@ class _CredentialsState extends State<Credentials> {
                 keyboardType: TextInputType.emailAddress,
                 autocorrect: false,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Email'),
+                decoration: const InputDecoration(labelText: 'E-mail'),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -143,8 +143,8 @@ class _CredentialsState extends State<Credentials> {
                 autocorrect: false,
                 onSubmitted: (_) => submit(),
                 decoration: InputDecoration(
-                  labelText: 'Password',
-                  helperText: '12–128 characters',
+                  labelText: 'Mot de passe',
+                  helperText: '12–128 caractères',
                   suffixIcon: IconButton(
                     onPressed: () => setState(() => hidden = !hidden),
                     icon: Icon(
@@ -153,6 +153,21 @@ class _CredentialsState extends State<Credentials> {
                           : Icons.visibility_off_outlined,
                     ),
                   ),
+                ),
+              ),
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () => setState(() {
+                        register = !register;
+                        error = null;
+                        password.clear();
+                        hidden = true;
+                      }),
+                child: Text(
+                  register
+                      ? 'Déjà inscrit ? Se connecter'
+                      : 'Pas de compte ? Créer un compte',
                 ),
               ),
               if (error != null)
@@ -171,11 +186,11 @@ class _CredentialsState extends State<Credentials> {
         actions: [
           TextButton(
             onPressed: busy ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: const Text('Annuler'),
           ),
           FilledButton(
             onPressed: busy ? null : submit,
-            child: Text(busy ? 'Please wait…' : action),
+            child: Text(busy ? 'Patientez…' : action),
           ),
         ],
       ),
@@ -192,10 +207,9 @@ class AdminTools extends StatefulWidget {
 
 class _AdminToolsState extends State<AdminTools> {
   late Future<Json> result = widget.store.diagnostics();
-  String? demo;
+
   void reload() {
     setState(() {
-      demo = null;
       result = widget.store.diagnostics();
     });
   }
@@ -203,11 +217,11 @@ class _AdminToolsState extends State<AdminTools> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Admin tools'),
+      title: const Text('Administration'),
       actions: [
         IconButton(
           onPressed: reload,
-          tooltip: 'Reload diagnostics',
+          tooltip: 'Actualiser',
           icon: const Icon(Icons.refresh),
         ),
       ],
@@ -217,7 +231,7 @@ class _AdminToolsState extends State<AdminTools> {
       builder: (context, child) {
         final store = widget.store;
         if (!store.admin) {
-          return const Center(child: Text('Administrator session required.'));
+          return const Center(child: Text('Session administrateur requise.'));
         }
         return FutureBuilder<Json>(
           future: result,
@@ -227,7 +241,7 @@ class _AdminToolsState extends State<AdminTools> {
             }
             if (snap.hasError) {
               return const Center(
-                child: Text('Could not load diagnostics. Try refreshing.'),
+                child: Text('Chargement impossible. Réessayez.'),
               );
             }
             final data = snap.data!;
@@ -236,7 +250,7 @@ class _AdminToolsState extends State<AdminTools> {
                 .map(Deal.fromJson)
                 .toList();
             final updated = data['updated'] == 0
-                ? 'No successful import yet'
+                ? 'Aucun import réussi'
                 : DateTime.fromMillisecondsSinceEpoch(data['updated'])
                       .toLocal()
                       .toString()
@@ -251,58 +265,45 @@ class _AdminToolsState extends State<AdminTools> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Server diagnostics',
+                        'Tableau de bord',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      Text('MongoDB connected • ${data["users"]} accounts'),
+                      Text('SQLite • ${data["users"]} comptes'),
+                      Text('Dernier import : $updated'),
+                      const Divider(height: 24),
                       Text(
-                        'Jumia • ${data["count"]} offers • ${data["failed"] ? "Last refresh failed" : "Last import"}',
-                      ),
-                      Text(updated),
-                      const Divider(height: 32),
-                      Text(
-                        'Test catalog · ${store.city}',
+                        'Offres en ligne et à ${store.city}',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const Text(
-                        'Samples and simulated price drops stay on this screen.',
+                        'Les offres masquées restent visibles ici uniquement.',
                       ),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: () {
-                          final d = items.firstWhere(
-                            (v) => store.interests.contains(v.cat),
-                          );
-                          final off = max(store.minimum, d.discount + 10);
-                          setState(
-                            () => demo =
-                                'Test alert • ${d.name} • $off% off • ${dh(d.old * (100 - off) / 100)}',
-                          );
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(SnackBar(content: Text(demo!)));
-                        },
-                        icon: const Icon(Icons.notifications_active_outlined),
-                        label: const Text('Simulate a price drop'),
-                      ),
-                      if (demo != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(demo!),
-                        ),
-                      const SizedBox(height: 12),
+                      if (items.isEmpty) const Text('Aucune remise importée.'),
                     ],
                   );
                 }
                 final d = items[i - 1];
                 return ListTile(
-                  leading: Image.memory(
-                    base64Decode(d.img),
-                    width: 52,
-                    height: 52,
-                  ),
+                  leading: SizedBox(width: 52, height: 52, child: photo(d)),
                   title: Text(d.name),
-                  subtitle: Text('${d.store} · ${d.discount}% off'),
-                  trailing: Text(dh(d.price)),
+                  subtitle: Text('${d.store} · ${d.discount}% de remise'),
+                  trailing: Switch(
+                    value: !(data['hidden'] as List).contains(d.id),
+                    onChanged: (v) async {
+                      try {
+                        await store.visibility(d, v);
+                        if (mounted) reload();
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Modification impossible.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                  ),
                 );
               },
             );

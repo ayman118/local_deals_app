@@ -1,0 +1,110 @@
+{
+  "Casablanca": {
+    "default": [
+      "Marjane Market Bourgogne",
+      "https://www.waze.com/live-map/directions/ma/casablanca-settat/casablanca/marjane-market?to=place.ChIJj1GNkfzSpw0R0_oEK5YkV2A"
+    ],
+    "Decathlon": [
+      "Decathlon",
+      "https://www.waze.com/live-map/directions/ma/casablanca-settat/casablanca/decathlon-californie?to=place.ChIJM0TRGsotpg0R-m6b8u8kIls"
+    ],
+    "Kiabi": [
+      "Kiabi",
+      "https://www.waze.com/fr/live-map/directions/ma/casablanca-settat/casablanca/kiabi?to=place.ChIJ-8meEVbTpw0ROLgdP0x8q7c"
+    ],
+    "Electroplanet": [
+      "Electroplanet",
+      "https://www.waze.com/fr/live-map/directions/ma/casablanca-settat/casablanca/electroplanet?to=place.ChIJ3YQFuD8zpg0RSMgpB0LSKio"
+    ]
+  },
+  "Rabat": {
+    "default": [
+      "Marjane Market Al Melia",
+      "https://www.waze.com/fr/live-map/directions/ma/rabat-sale-kenitra/rabat/marjane-market?to=place.ChIJDw1O9c5spw0RQYtCRrkOk5A"
+    ],
+    "Kiabi": [
+      "Kiabi",
+      "https://www.waze.com/live-map/directions/ma/rabat-sale-kenitra/rabat/kiabi-arribat-center?to=place.ChIJO449TiNtpw0RRVeZKxODxgE"
+    ],
+    "Electroplanet": [
+      "Electroplanet",
+      "https://www.waze.com/live-map/directions/ma/rabat-sale-kenitra/rabat/electroplanet?to=place.ChIJGdCmWEgTpw0Rdo3K97nZ7hU"
+    ]
+  },
+  "Marrakech": {
+    "default": [
+      "Marjane Massira",
+      "https://www.waze.com/fr/live-map/directions/ma/marrakech-safi/marrakech/marjane-marrakech-massira?to=place.ChIJC1G6-HHprw0RO7yeLCYsvuc"
+    ],
+    "Decathlon": [
+      "Decathlon",
+      "https://www.waze.com/live-map/directions/ma/marrakech-safi/marrakech/decathlon-marrakech-menara?to=place.ChIJXdOEojfsrw0R8Jm0bgrrLso"
+    ],
+    "Electroplanet": [
+      "Electroplanet",
+      "https://www.waze.com/live-map/directions/ma/marrakech-safi/marrakech/electroplanet?to=place.ChIJN3I34zbsrw0R4zTJzU4aCkM"
+    ]
+  },
+  "Tanger": {
+    "default": [
+      "Marjane Route de Rabat",
+      "https://www.waze.com/live-map/directions/ma/tanger-tetouan-al-hoceima/tanger/marjane?to=place.ChIJ4zh_ihGHCw0RpXQOrKDGMG4"
+    ],
+    "Decathlon": [
+      "Decathlon",
+      "https://www.waze.com/live-map/directions/ma/tanger-tetouan-al-hoceima/tanger/decathlon-tangier?to=place.ChIJ_XSqGEkTpw0RmAUWETUlDF8"
+    ],
+    "Kiabi": [
+      "Kiabi",
+      "https://www.waze.com/live-map/directions/ma/tanger-tetouan-al-hoceima/tanger/kiabi?to=place.ChIJ_VDz9DR5DA0R1hcXb1U0BKs"
+    ],
+    "Electroplanet": [
+      "Electroplanet",
+      "https://www.waze.com/ar/live-map/directions/ma/tanger-tetouan-al-hoceima/tanger/electroplanet?to=place.ChIJR_oRMbGBCw0RSr9M8YzZ0tY"
+    ]
+  },
+  "Agadir": {
+    "default": [
+      "Marjane Market Tichka",
+      "https://www.waze.com/fr/live-map/directions/ma/souss-massa/agadir/marjane-market?to=place.ChIJn_xRn1jJsw0RZ5vEqApXju8"
+    ],
+    "Decathlon": [
+      "Decathlon",
+      "https://www.waze.com/live-map/directions/ma/souss-massa/agadir/decathlon-agadir?to=place.ChIJjdnpLV3Isw0RxdA_iCcMqWc"
+    ],
+    "Kiabi": [
+      "Kiabi",
+      "https://www.waze.com/live-map/directions/ma/souss-massa/agadir/kiabi?to=place.ChIJQ0KD4zzJsw0R09YsU19HmY0"
+    ]
+  },
+  "Fès": {
+    "default": [
+      "Marjane Agdal",
+      "https://www.waze.com/fr/live-map/directions/ma/fes-meknes/fes/marjane-fes-agdal?to=place.ChIJzwhiO8uKnw0RwjdNzxo2oFo"
+    ],
+    "Decathlon": [
+      "Decathlon",
+      "https://www.waze.com/live-map/directions/ma/fez-meknes/oulad-tayeb/decathlon-fes?to=place.ChIJQ4H3_XGJnw0RQGMxQy5-q9w"
+    ],
+    "Electroplanet": [
+      "Electroplanet",
+      "https://www.waze.com/fr/live-map/directions/ma/fes-meknes/fes/electroplanet?to=place.ChIJA9Ax-8qLnw0RoyhbAob3bqA"
+    ]
+  },
+  "Meknès": {
+    "default": [
+      "Marjane Meknès 1",
+      "https://www.waze.com/fr/live-map/directions/ma/fez-meknes/meknes/marjane-meknes-1?to=place.ChIJp-VGJ6JaoA0Rirciv7lG35c"
+    ],
+    "Electroplanet": [
+      "Electroplanet",
+      "https://www.waze.com/live-map/directions/ma/fez-meknes/meknes/electroplanet?to=place.ChIJXS1nbIJboA0R5YvEIxzglEI"
+    ]
+  },
+  "Oujda": {
+    "default": [
+      "Marjane Market Oujda",
+      "https://www.waze.com/fr/live-map/directions/ma/oriental/oujda/marjane-market?to=place.ChIJ1d3021ZjeA0R7Vteo5w0480"
+    ]
+  }
+}

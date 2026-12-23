@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,16 +10,23 @@ import 'catalog.dart';
 import 'deal.dart';
 
 class DealStore extends ChangeNotifier {
-  static const api = String.fromEnvironment(
-    'API_URL',
-    defaultValue: 'http://127.0.0.1:3000/api',
-  );
+  static const _override = String.fromEnvironment('API_URL');
+  static final api = _override.isNotEmpty
+      ? _override
+      : kIsWeb
+      ? Uri.base.resolve('/api').toString()
+      : 'http://10.0.2.2:3000/api';
   String city = cities.first;
-  Set<String> interests = {'Tech', 'Fashion'}, seen = {};
+  Set<String> interests = {'Tech', 'Mode'}, seen = {};
   int minimum = 30;
   List<Deal> saved = [], inbox = [], online = [];
-  bool mongo = false, connected = false, failed = false, unread = false;
-  bool _busy = false, _disposed = false;
+  bool connected = false, failed = false, unread = false;
+  bool _disposed = false, loading = true;
+  int _request = 0;
+  String? shop;
+  List<Json> sources = [];
+  Timer? _retry;
+  String? loadedCity;
   Timer? _timer;
   Future<void> _writes = Future.value();
   SharedPreferences? prefs;
@@ -27,21 +35,43 @@ class DealStore extends ChangeNotifier {
   String? email;
   bool admin = false;
   bool get signedIn => _token != null;
-  static const guestKey = 'jumia-guest-v2';
+  static const guestKey = 'guest-fr-v3';
   Timer? _expiry;
   bool _pending = false;
   int revision = 0;
-  List<Deal> get deals => [...online];
+  List<Deal> get deals =>
+      online.where((d) => d.city == null || d.city == city).toList();
   List<Deal> get alerts => inbox.where(matches).toList();
-  bool matches(Deal d) => interests.contains(d.cat) && d.discount >= minimum;
+  bool matches(Deal d) =>
+      (d.city == null || d.city == city) &&
+      interests.contains(d.cat) &&
+      d.discount >= minimum;
   bool isSaved(Deal d) => saved.any((v) => v.id == d.id);
-  String get status => !connected
-      ? 'Server offline. Start the API and retry.'
-      : failed && online.isEmpty
-      ? 'Jumia unavailable. Try again later.'
-      : online.isEmpty
-      ? 'Checking Jumia…'
-      : '${online.length} Jumia deals${failed ? " • cached" : ""}';
+  String get status => loading
+      ? 'Actualisation…'
+      : !connected
+      ? 'Serveur inaccessible. Vérifiez la connexion.'
+      : '${deals.length} offres • ${failed ? "Certaines sources sont indisponibles" : "Serveur connecté"}';
+  Future<Json> catalogues(String city) =>
+      _get('catalogues?city=${Uri.encodeQueryComponent(city)}');
+  Future<Json> stores(String name) =>
+      _get('stores?city=${Uri.encodeQueryComponent(name)}');
+  Future<void> visibility(Deal d, bool visible) async {
+    final token = _token;
+    if (!admin || token == null) throw Exception();
+    final r = await http
+        .post(
+          Uri.parse('$api/admin/visibility'),
+          headers: _headers(token),
+          body: utf8.encode(
+            jsonEncode({'city': city, 'id': d.id, 'visible': visible}),
+          ),
+        )
+        .timeout(const Duration(seconds: 8));
+    if (r.statusCode != 204) throw Exception();
+    await refresh();
+  }
+
   Json _state({required bool ids}) => {
     'city': city,
     'min': minimum,
@@ -56,19 +86,21 @@ class DealStore extends ChangeNotifier {
       .map(Deal.fromJson)
       .where(
         (d) =>
-            d.store == 'Jumia' &&
-            d.url?.startsWith('https://www.jumia.ma/') == true &&
-            d.img.startsWith('https://ma.jumia.is/'),
+            (d.id.startsWith('j') || d.id.startsWith('p')) &&
+            d.url?.startsWith('https://') == true &&
+            d.price > 0 &&
+            d.old > d.price,
       )
       .toList();
   void _reset(Json? data) {
+    shop = null;
     city = data?['city'] ?? cities.first;
     minimum = data?['min'] ?? 30;
-    interests = Set<String>.from(data?['cats'] ?? ['Tech', 'Fashion']);
+    interests = Set<String>.from(data?['cats'] ?? ['Tech', 'Mode']);
     seen = Set<String>.from(data?['seen'] ?? []);
     saved = _decode(data?['saved'] ?? []);
     inbox = _decode(data?['inbox'] ?? []);
-    unread = data?['unread'] ?? false;
+    unread = inbox.isNotEmpty && data?['unread'] == true;
     notice = '';
     _pending = false;
     revision++;
@@ -106,9 +138,9 @@ class DealStore extends ChangeNotifier {
           Uri.parse('$api/$path'),
           headers: token == null ? null : _headers(token),
         )
-        .timeout(const Duration(seconds: 8));
+        .timeout(const Duration(seconds: 15));
     if (r.statusCode == 401 && token != null && token == _token) {
-      _end('Session ended. Please sign in again.');
+      _end('Session terminée. Reconnectez-vous.');
     }
     if (r.statusCode == 403 && token == _token) {
       admin = false;
@@ -135,7 +167,7 @@ class DealStore extends ChangeNotifier {
           .timeout(const Duration(seconds: 15));
       final result = jsonDecode(utf8.decode(response.bodyBytes));
       if (response.statusCode != 200) {
-        return result['error'] ?? 'Sign-in failed.';
+        return result['error'] ?? 'Connexion impossible.';
       }
       if (_disposed) return null;
       await _writes;
@@ -147,22 +179,25 @@ class DealStore extends ChangeNotifier {
       _expiry?.cancel();
       _expiry = Timer(
         const Duration(hours: 1),
-        () => _end('Session expired. Please sign in again.'),
+        () => _end('Session expirée. Reconnectez-vous.'),
       );
+      unawaited(refresh());
       if (_match() || result['state'] == null) _persist();
       notifyListeners();
       return null;
     } catch (_) {
-      return 'Cannot reach accounts. Check the API and MongoDB.';
+      return 'Serveur inaccessible. Vérifiez la connexion.';
     }
   }
 
   void _end(String message) {
+    unawaited(androidAlerts('clear'));
     _expiry?.cancel();
     _token = null;
     email = null;
     admin = false;
     _guest();
+    unawaited(refresh());
     notice = message;
     if (!_disposed) notifyListeners();
   }
@@ -172,8 +207,8 @@ class DealStore extends ChangeNotifier {
     if (token == null) return;
     await _writes;
     if (token != _token || _disposed) return;
-    final warning = _pending ? ' Some changes could not be saved.' : '';
-    _end('Signed out.$warning');
+    final warning = _pending ? ' Certaines modifications ont échoué.' : '';
+    _end('Déconnexion effectuée.$warning');
     try {
       final res = await http
           .post(
@@ -185,7 +220,7 @@ class DealStore extends ChangeNotifier {
       if (res.statusCode != 204 && res.statusCode != 401) throw Exception();
     } catch (_) {
       if (!_disposed && !signedIn) {
-        notice = 'Signed out locally. Server logout could not be confirmed.';
+        notice = 'Déconnexion locale uniquement.';
         notifyListeners();
       }
     }
@@ -202,16 +237,41 @@ class DealStore extends ChangeNotifier {
     return result;
   }
 
+  void chooseShop(String? value) {
+    shop = value;
+    sources.removeWhere((s) => s['local'] == true);
+    online.removeWhere((d) => d.city != null);
+    unawaited(refresh());
+  }
+
   Future<void> refresh() async {
-    if (_busy || _disposed) return;
-    _busy = true;
+    if (_disposed) return;
+    final request = ++_request;
+    if (loadedCity != city) {
+      shop = null;
+      loadedCity = city;
+      sources = [];
+      online.removeWhere((d) => d.city != null);
+    }
+    _retry?.cancel();
+    loading = true;
+    notifyListeners();
     try {
-      final feed = await _get('deals');
-      if (_disposed) return;
+      final path = Uri(
+        path: 'deals',
+        queryParameters: {'city': city, if (shop != null) 'shop': shop},
+      ).toString();
+      final feed = await _get(path);
+      if (_disposed || request != _request) return;
       online = _decode(feed['items']);
+      final current = {for (final d in online) d.id: d};
+      saved = [for (final d in saved) current[d.id] ?? d];
+      sources = (feed['sources'] as List).cast<Json>();
+      if (sources.any((s) => s['loading'] == true)) {
+        _retry = Timer(const Duration(seconds: 3), refresh);
+      }
       failed = feed['failed'];
       connected = true;
-      mongo = feed['mongo'];
       final token = _token;
       if (token != null) {
         try {
@@ -223,12 +283,12 @@ class DealStore extends ChangeNotifier {
       }
       if (!_disposed && (_match() || _pending)) _persist();
     } catch (_) {
-      connected = false;
-      mongo = false;
-      admin = false;
+      if (request == _request) connected = false;
     } finally {
-      _busy = false;
-      if (!_disposed) notifyListeners();
+      if (!_disposed && request == _request) {
+        loading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -254,7 +314,7 @@ class DealStore extends ChangeNotifier {
             .timeout(const Duration(seconds: 8));
         if (_disposed || _token != token) return;
         if (r.statusCode == 401) {
-          _end('Session ended. Please sign in again.');
+          _end('Session terminée. Reconnectez-vous.');
           return;
         }
         if (r.statusCode != 204) throw Exception();
@@ -262,20 +322,35 @@ class DealStore extends ChangeNotifier {
       } catch (_) {
         if (!_disposed && token == _token && !_pending) {
           _pending = true;
-          notice = 'Changes are pending. Retrying in 30 seconds.';
+          notice = 'Enregistrement en attente. Nouvel essai dans 30 secondes.';
           notifyListeners();
         }
       }
     });
   }
 
+  Future<void> androidAlerts(String action, [String? text]) async {
+    if (kIsWeb) return;
+    try {
+      await const MethodChannel('dealdrop/alerts')
+          .invokeMethod<void>(action, text);
+    } catch (_) {
+      if (action == 'settings' && !_disposed) {
+        notice = 'Réglages Android indisponibles.';
+        notifyListeners();
+      }
+    }
+  }
+
   bool _match() {
     final fresh = deals
-        .where((d) => matches(d) && !seen.contains(d.key))
+        .where((d) => !d.archive && matches(d) && !seen.contains(d.key))
         .toList();
     if (fresh.isEmpty) return false;
     if (seen.isNotEmpty) {
-      notice = '${fresh.length} new matches • ${fresh.first.name}';
+      notice =
+          '${fresh.length} offre(s) • ${fresh.first.store} • ${fresh.first.name}';
+      unawaited(androidAlerts('notify', notice));
     }
     seen.addAll(fresh.map((d) => d.key));
     if (seen.length > 1000) seen = seen.skip(seen.length - 1000).toSet();
@@ -286,6 +361,7 @@ class DealStore extends ChangeNotifier {
   }
 
   void commit() {
+    if (loadedCity != city) unawaited(refresh());
     _match();
     _persist();
     notifyListeners();
@@ -296,7 +372,7 @@ class DealStore extends ChangeNotifier {
       saved.removeWhere((v) => v.id == d.id);
     } else {
       if (saved.length >= 150) {
-        notice = 'Remove a saved item first.';
+        notice = 'Retirez un favori pour continuer.';
         notifyListeners();
         return;
       }
@@ -307,6 +383,7 @@ class DealStore extends ChangeNotifier {
   }
 
   void markRead() {
+    unawaited(androidAlerts('clear'));
     unread = false;
     _persist();
     notifyListeners();
@@ -315,6 +392,7 @@ class DealStore extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _retry?.cancel();
     _timer?.cancel();
     _expiry?.cancel();
     super.dispose();

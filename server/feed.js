@@ -8,12 +8,12 @@ const pages = [
   "epicerie",
 ];
 function category(s) {
-  if (/beauty|fragrance/i.test(s)) return "Beauty";
-  if (/fashion|clothing|shoe/i.test(s)) return "Fashion";
+  if (/beauty|fragrance/i.test(s)) return "Beauté";
+  if (/fashion|clothing|shoe/i.test(s)) return "Mode";
   if (/sport/i.test(s)) return "Sports";
-  if (/grocery|supermarket|food/i.test(s)) return "Groceries";
+  if (/grocery|supermarket|food/i.test(s)) return "Épicerie";
   if (/phone|comput|electronic|gaming|tablet/i.test(s)) return "Tech";
-  return "Home";
+  return "Maison";
 }
 function parse(html) {
   const $ = cheerio.load(html),

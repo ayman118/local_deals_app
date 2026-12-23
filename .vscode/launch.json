@@ -1,14 +1,7 @@
 {
   "version": "0.2.0",
   "configurations": [
-    {
-      "name": "DealDrop • Firefox (open the printed URL)",
-      "type": "dart",
-      "request": "launch",
-      "program": "lib/main.dart",
-      "deviceId": "web-server",
-      "toolArgs": ["--web-hostname=127.0.0.1", "--web-port=8080"]
-    },
+    {"name":"DealDrop • Firefox","type":"node-terminal","request":"launch","command":"cmd.exe /c start.cmd"},
     {
       "name": "DealDrop • Android",
       "type": "dart",

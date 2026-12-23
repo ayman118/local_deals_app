@@ -1,0 +1,71 @@
+﻿DealDrop
+Présentation orale en français
+
+1. DealDrop
+
+Bonjour à toutes et à tous. Je vous présente DealDrop, une application qui regroupe des promotions au Maroc.
+
+Je vais partir d’un achat concret, puis vous montrer comment l’application récupère les prix et comment elle réagit lorsqu’un site ne répond plus.
+
+
+2. Où chercher une promotion ?
+
+Imaginons que je fasse mes courses à Casablanca. Une promotion à Rabat ne m’aide pas beaucoup si je veux me faire livrer aujourd’hui.
+
+En revanche, pour acheter un casque en ligne, je veux surtout comparer les prix des vendeurs. Ces deux situations expliquent le choix des deux onglets.
+
+
+3. Deux onglets pour deux types d’achat
+
+Au départ, les catalogues locaux se trouvaient dans la rubrique en ligne. Un filtre empêchait aussi les autres vendeurs d’apparaître aux côtés de Jumia.
+
+La séparation se fait maintenant à partir du champ ville de chaque offre. Si ce champ est vide, le produit rejoint les offres en ligne.
+
+
+4. Les catalogues locaux couvrent huit villes
+
+La ville se choisit manuellement. Si je passe de Casablanca à Fès, le serveur consulte les catalogues associés à Fès.
+
+Le bouton de carte lance une recherche par enseigne et par ville. Il faut encore vérifier quelle succursale dessert réellement son adresse.
+
+
+5. Une économie de 3 DH sur un lot de yaourts
+
+Prenons un exemple que j’ai retrouvé dans le catalogue enregistré. Le lot coûtait 19 dirhams 95 et le prix affiché était de 16 dirhams 95.
+
+La différence est de trois dirhams. Je divise cette différence par le prix initial, puis je multiplie par cent. Après arrondi, la remise est de quinze pour cent. Ce tarif peut avoir changé.
+
+
+6. Des favoris et des alertes personnalisées
+
+Si je cherche une raquette, je peux choisir la catégorie Sports et régler le seuil à trente pour cent. Une remise de vingt pour cent ne déclenchera donc pas d’alerte.
+
+L’application vérifie les offres pendant son utilisation. Elle mémorise le produit et son prix pour éviter de signaler plusieurs fois la même réduction. Les archives sont exclues des alertes.
+
+
+7. Comment DealDrop traite une recherche
+
+Quand je sélectionne un magasin, Flutter envoie une requête au serveur. Express reçoit cette requête et renvoie des données au format JSON.
+
+Le choix de SQLite simplifie la démonstration. Les données restent dans un fichier sur le serveur et je n’ai pas besoin de lancer un service MongoDB séparé.
+
+
+8. Comment le serveur vérifie une réduction
+
+Une difficulté du projet vient de la mise en page des magasins. On peut trouver, sur une même page, le prix du produit, les frais de livraison et le montant économisé.
+
+Le serveur cherche donc les deux prix dans la même fiche. Si la lecture échoue pour une enseigne, les autres peuvent encore fournir des résultats.
+
+
+9. Que se passe-t-il si un site ne répond plus ?
+
+Pour éviter de consulter un site à chaque ouverture de fiche, le serveur réutilise les résultats récents. Après quinze minutes, une nouvelle consultation peut lancer une mise à jour.
+
+Après vingt-quatre heures sans nouvelle donnée, le serveur retire l’offre du catalogue. Dans la version de test hors ligne, les prix restent ceux de la copie fournie avec l’application.
+
+
+10. Les tests et la prochaine étape
+
+Les dix tests du serveur ont réussi. Ils vérifient par exemple qu’un utilisateur ne peut pas masquer une offre à la place de l’administrateur et que les produits restent associés à la bonne ville.
+
+Il reste à valider le parcours sur un vrai téléphone. Pour la démonstration, je commencerai par une offre locale, puis je passerai aux offres en ligne avant d’ajouter un produit aux favoris. Merci pour votre attention.

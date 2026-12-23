@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
+
+import 'catalogues.dart';
 
 import 'deal.dart';
 import 'deal_store.dart';
@@ -16,12 +17,25 @@ const shades = [
 ];
 
 Widget photo(Deal d) {
-  Widget fallback(BuildContext c, Object error, StackTrace? stack) =>
-      const Icon(Icons.shopping_bag_outlined, size: 52, color: green);
+  Widget fallback(BuildContext c, Object error, StackTrace? stack) => Center(
+    child: Icon(
+      switch (d.cat) {
+        'Sports' => Icons.sports_soccer,
+        'Tech' => d.store == 'Steam' ? Icons.sports_esports : Icons.devices,
+        'Mode' => Icons.checkroom,
+        'Beauté' => Icons.spa_outlined,
+        'Maison' => Icons.chair_outlined,
+        _ => Icons.local_grocery_store_outlined,
+      },
+      size: 56,
+      color: green,
+    ),
+  );
+  if (d.img.isEmpty) return Builder(builder: (ctx) => fallback(ctx, '', null));
   return Image.network(
     d.img,
     fit: BoxFit.contain,
-    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+    webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
     errorBuilder: fallback,
   );
 }
@@ -31,7 +45,7 @@ Widget prices(Deal d) => Wrap(
   crossAxisAlignment: WrapCrossAlignment.center,
   children: [
     Text(
-      dh(d.price),
+      d.money(d.price),
       style: const TextStyle(
         color: green,
         fontWeight: FontWeight.w900,
@@ -39,7 +53,7 @@ Widget prices(Deal d) => Wrap(
       ),
     ),
     Text(
-      dh(d.old),
+      d.money(d.old),
       style: const TextStyle(
         decoration: TextDecoration.lineThrough,
         color: Colors.blueGrey,
@@ -50,7 +64,11 @@ Widget prices(Deal d) => Wrap(
 );
 
 void details(BuildContext context, DealStore store, Deal d) {
-  final link = Uri.tryParse(d.url ?? '');
+  final map = d.city != null
+      ? mapSearch(d.store, d.city!)
+      : d.store == 'Jumia'
+      ? mapSearch('Point relais Jumia', store.city)
+      : null;
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -62,15 +80,30 @@ void details(BuildContext context, DealStore store, Deal d) {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Center(child: SizedBox(height: 175, child: photo(d))),
-          Text('${d.store}  ·  ${d.city ?? "Online"}  ·  ${d.cat}'),
+          Text('${d.store}  ·  ${d.city ?? "En ligne"}  ·  ${d.cat}'),
           Text(d.name, style: Theme.of(c).textTheme.headlineSmall),
           prices(d),
           const SizedBox(height: 10),
-          Text('Save ${dh(d.old - d.price)} (${d.discount}%)'),
-          const Text('Check price and delivery options on Jumia.'),
+          Text('Économie de ${d.money(d.old - d.price)} (${d.discount}%)'),
+          if (d.archive ||
+              (d.updated > 0 &&
+                  DateTime.now().millisecondsSinceEpoch - d.updated > 900000))
+            const Text(
+              'Archive web • Tarif et disponibilité à confirmer sur le site.',
+            ),
+          if (d.updated > 0)
+            Text(
+              'Import du ${DateTime.fromMillisecondsSinceEpoch(d.updated).toLocal().toString().split(".").first}',
+            ),
+          Text(
+            d.city == null
+                ? 'Vérifiez le prix et la disponibilité sur le site.'
+                : 'Prix Glovo selon l’adresse de livraison. La carte recherche l’enseigne dans la ville, la succursale exacte peut varier.',
+          ),
           const SizedBox(height: 18),
           Wrap(
             spacing: 10,
+            runSpacing: 8,
             children: [
               FilledButton.icon(
                 onPressed: () {
@@ -78,16 +111,27 @@ void details(BuildContext context, DealStore store, Deal d) {
                   Navigator.pop(c);
                 },
                 icon: const Icon(Icons.favorite_outline),
-                label: Text(store.isSaved(d) ? 'Remove' : 'Save deal'),
+                label: Text(
+                  store.isSaved(d) ? 'Retirer' : 'Ajouter aux favoris',
+                ),
               ),
-              if (link != null &&
-                  link.scheme == 'https' &&
-                  link.host == 'www.jumia.ma')
+              if (map != null)
                 OutlinedButton.icon(
-                  onPressed: () =>
-                      launchUrl(link, mode: LaunchMode.externalApplication),
+                  onPressed: () => openSite(c, map),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(
+                    d.city == null
+                        ? 'Points relais Jumia'
+                        : 'Chercher sur la carte',
+                  ),
+                ),
+              if (d.url != null)
+                OutlinedButton.icon(
+                  onPressed: () => openSite(c, d.url!),
                   icon: const Icon(Icons.open_in_new),
-                  label: const Text('Jumia'),
+                  label: Text(
+                    d.city == null ? 'Voir sur ${d.store}' : 'Voir sur Glovo',
+                  ),
                 ),
             ],
           ),
@@ -122,7 +166,7 @@ class ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ColoredBox(
-                    color: d.url == null
+                    color: d.img.isEmpty
                         ? shades[(index + 1) % shades.length]
                         : Colors.white,
                     child: Padding(
@@ -161,7 +205,7 @@ class ProductCard extends StatelessWidget {
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.white,
                       ),
-                      tooltip: store.isSaved(d) ? 'Unsave' : 'Save',
+                      tooltip: store.isSaved(d) ? 'Retirer' : 'Enregistrer',
                       onPressed: () => store.toggle(d),
                       icon: Icon(
                         store.isSaved(d)
@@ -181,7 +225,7 @@ class ProductCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${d.store} · ${d.city ?? "Online"}',
+                    '${d.archive ? "Archive · " : ""}${d.store} · ${d.city ?? "En ligne"}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -196,10 +240,10 @@ class ProductCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  prices(d),
+                  FittedBox(child: prices(d)),
                 ],
               ),
             ),
@@ -234,8 +278,10 @@ class Spotlight extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  'ϟ  DEAL OF THE DAY',
+                Text(
+                  (deal.archive ? 'ARCHIVE • ' : '') + deal.store.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11,
                     letterSpacing: 1,
@@ -258,7 +304,7 @@ class Spotlight extends StatelessWidget {
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: ink),
                   onPressed: () => details(context, store, deal),
-                  child: const Text('View deal  →'),
+                  child: const Text('Voir l’offre  →'),
                 ),
               ],
             ),
@@ -283,7 +329,7 @@ class Spotlight extends StatelessWidget {
                       radius: wide ? 34 : 24,
                       backgroundColor: const Color(0xfffff292),
                       child: Text(
-                        '${deal.discount}%\nOFF',
+                        '−${deal.discount}%',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: ink,

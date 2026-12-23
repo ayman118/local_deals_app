@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'accounts.dart';
+import 'stores.dart';
 import 'catalog.dart';
+import 'catalogues.dart';
 import 'deal.dart';
 import 'deal_store.dart';
 import 'product_card.dart';
@@ -34,8 +37,10 @@ class _HomeState extends State<Home> {
   final store = DealStore();
   final search = TextEditingController();
   int tab = 0;
-  String category = 'All', sort = 'Featured';
-  static const labels = ['Discover', 'Saved', 'Alerts', 'Preferences'];
+  bool online = false;
+  String? retailer;
+  String category = 'Tout', sort = 'À la une';
+  static const labels = ['Accueil', 'Favoris', 'Alertes', 'Réglages'];
   static const icons = [
     Icons.explore_outlined,
     Icons.favorite_outline,
@@ -79,16 +84,16 @@ class _HomeState extends State<Home> {
   void navigate(int value) {
     setState(() {
       tab = value;
-      category = 'All';
+      category = 'Tout';
 
-      sort = 'Featured';
+      sort = 'À la une';
       search.clear();
     });
     if (tab == 2) store.markRead();
   }
 
   Widget cityPicker() => PopupMenuButton<String>(
-    tooltip: 'Choose city',
+    tooltip: 'Choisir la ville',
     initialValue: store.city,
     onSelected: (value) {
       store.city = value;
@@ -110,13 +115,13 @@ class _HomeState extends State<Home> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       AccountPanel(store),
-      const Text('Choose what triggers your alerts.'),
+      const Text('Personnalisez vos alertes.'),
       const SizedBox(height: 24),
-      const Text('Shopping city', style: heading),
+      const Text('Ville', style: heading),
       const SizedBox(height: 10),
       cityPicker(),
       const SizedBox(height: 24),
-      const Text('Interests', style: heading),
+      const Text('Centres d’intérêt', style: heading),
       const SizedBox(height: 8),
       Wrap(
         spacing: 8,
@@ -137,7 +142,7 @@ class _HomeState extends State<Home> {
         ],
       ),
       const SizedBox(height: 22),
-      Text('Minimum discount • ${store.minimum}%', style: heading),
+      Text('Réduction minimale • ${store.minimum}%', style: heading),
       Slider(
         value: store.minimum.toDouble(),
         min: 0,
@@ -147,23 +152,29 @@ class _HomeState extends State<Home> {
         onChangeEnd: (_) => store.commit(),
       ),
       Text(
-        '${store.deals.where(store.matches).length} current offers match. Changes save automatically.',
+        '${store.deals.where(store.matches).length} offres correspondent à vos critères. Enregistrement automatique.',
       ),
       const SizedBox(height: 16),
       FilledButton(
         onPressed: () => navigate(2),
-        child: const Text('View alerts'),
+        child: const Text('Voir les alertes'),
       ),
+      if (!kIsWeb)
+        TextButton.icon(
+          onPressed: () => store.androidAlerts('settings'),
+          icon: const Icon(Icons.notifications_outlined),
+          label: const Text('Notifications Android'),
+        ),
       const Divider(height: 50),
-      const Text('Connection', style: heading),
+      const Text('Connexion', style: heading),
       Text(store.status),
       TextButton.icon(
         icon: const Icon(Icons.refresh),
         onPressed: store.refresh,
-        label: const Text('Check again'),
+        label: const Text('Actualiser'),
       ),
       const Text(
-        'Jumia offers are nationwide. Check delivery for your city on Jumia. Alerts run while the app is open.',
+        'Les offres locales suivent la ville sélectionnée. Les alertes fonctionnent quand l’application est ouverte.',
       ),
     ],
   );
@@ -178,7 +189,7 @@ class _HomeState extends State<Home> {
         controller: search,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          hintText: 'Search deals or stores',
+          hintText: 'Produit ou magasin',
           prefixIcon: const Icon(Icons.search),
           filled: true,
           fillColor: Colors.white,
@@ -199,7 +210,7 @@ class _HomeState extends State<Home> {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            for (final cat in ['All', ...categories])
+            for (final cat in ['Tout', ...categories])
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
@@ -246,33 +257,46 @@ class _HomeState extends State<Home> {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final wide = width > 790;
+    final wide = width > 940;
     final list = switch (tab) {
       1 => [...store.saved],
       2 => store.alerts,
-      _ => store.deals,
+      _ =>
+        store.deals
+            .where(
+              (d) =>
+                  (d.city == null) == online &&
+                  (!online || retailer == null || retailer == d.store),
+            )
+            .toList(),
     };
     final q = search.text.trim().toLowerCase();
     list.removeWhere(
       (d) =>
-          (category != 'All' && d.cat != category) ||
+          (category != 'Tout' && d.cat != category) ||
           !'${d.name} ${d.store} ${d.cat}'.toLowerCase().contains(q),
     );
-    if (sort == 'Lowest price') list.sort((a, b) => a.price.compareTo(b.price));
-    if (sort == 'Biggest discount') {
+    if (sort == 'Prix par devise') {
+      list.sort(
+        (a, b) => a.currency == b.currency
+            ? a.price.compareTo(b.price)
+            : a.currency.compareTo(b.currency),
+      );
+    }
+    if (sort == 'Remise max.') {
       list.sort((a, b) => b.discount.compareTo(a.discount));
     }
     final Deal? hero =
         tab == 0 &&
-            sort == 'Featured' &&
+            sort == 'À la une' &&
             q.isEmpty &&
-            category == 'All' &&
+            category == 'Tout' &&
             list.length > 1
         ? list.removeAt(0)
         : null;
     Widget navIcon(int i) =>
         Badge(isLabelVisible: i == 2 && store.unread, child: Icon(icons[i]));
-    final cols = width >= 1050
+    final cols = width >= 1100
         ? 4
         : width >= 710
         ? 3
@@ -332,23 +356,108 @@ class _HomeState extends State<Home> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        [
-                          'Discover deals',
-                          'Saved deals',
-                          'Deal alerts',
-                          'Preferences',
-                        ][tab],
-                        style: TextStyle(
-                          fontSize: wide ? 35 : 28,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: -1,
-                        ),
+                      Wrap(
+                        spacing: 20,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            [
+                              'Bonnes affaires',
+                              'Mes favoris',
+                              'Mes alertes',
+                              'Réglages',
+                            ][tab],
+                            style: TextStyle(
+                              fontSize: wide ? 35 : 28,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -1,
+                            ),
+                          ),
+                          if (tab != 3)
+                            FilledButton.icon(
+                              onPressed: () {
+                                if (store.signedIn) {
+                                  navigate(3);
+                                  return;
+                                }
+                                showDialog<void>(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (_) => Credentials(store, false),
+                                );
+                              },
+                              icon: Icon(
+                                store.signedIn
+                                    ? Icons.account_circle_outlined
+                                    : Icons.login,
+                              ),
+                              label: Text(
+                                store.signedIn ? 'Mon compte' : 'Se connecter',
+                              ),
+                            ),
+                        ],
                       ),
-                      if (tab == 0) Text('Online offers from Jumia Morocco.'),
+                      if (tab == 0) ...[
+                        const SizedBox(height: 16),
+                        SizedBox(
+                          width: 420,
+                          child: SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(
+                                value: false,
+                                icon: Icon(Icons.storefront),
+                                label: Text('Local'),
+                              ),
+                              ButtonSegment(
+                                value: true,
+                                icon: Icon(Icons.public),
+                                label: Text('En ligne'),
+                              ),
+                            ],
+                            showSelectedIcon: false,
+                            selected: {online},
+                            onSelectionChanged: (selected) {
+                              online = selected.single;
+                              navigate(0);
+                            },
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       if (tab == 3) preferences(),
-                      if (tab == 0) filters(),
+                      if (tab == 0) ...[
+                        Catalogues(
+                          key: ValueKey(store.city),
+                          store: store,
+                          online: online,
+                          selected: online ? retailer : store.shop,
+                          select: (v) {
+                            setState(() {
+                              search.clear();
+                              category = 'Tout';
+                              sort = 'À la une';
+                              if (online) retailer = v;
+                            });
+                            if (!online) store.chooseShop(v);
+                          },
+                        ),
+                        if (!online)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.map_outlined),
+                              label: Text('Carte des magasins • ${store.city}'),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => Stores(store, store.city),
+                                ),
+                              ),
+                            ),
+                          ),
+                        filters(),
+                      ],
                       if (hero != null) ...[
                         const SizedBox(height: 12),
                         Spotlight(hero, store),
@@ -356,21 +465,21 @@ class _HomeState extends State<Home> {
                       ],
                       if (tab == 2) ...[
                         Text(
-                          '${store.minimum}% off or more • ${store.interests.join(", ")}',
+                          '${store.minimum}% minimum • ${store.interests.join(", ")}',
                         ),
                       ],
                       if (tab == 0)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Jumia Morocco',
+                            Text(
+                              '${list.length + (hero == null ? 0 : 1)} offres',
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
-                            menu('Sort', sort, [
-                              'Featured',
-                              'Biggest discount',
-                              'Lowest price',
+                            menu('Trier', sort, [
+                              'À la une',
+                              'Remise max.',
+                              'Prix croissant',
                             ], (value) => setState(() => sort = value)),
                           ],
                         ),
@@ -379,12 +488,21 @@ class _HomeState extends State<Home> {
                           padding: const EdgeInsets.symmetric(vertical: 30),
                           child: Text(
                             tab == 1
-                                ? 'Tap a heart to save a deal.'
+                                ? 'Touchez le cœur pour ajouter un favori.'
                                 : tab == 2
-                                ? 'No matches yet. Adjust your preferences.'
-                                : store.online.isEmpty
-                                ? store.status
-                                : 'No matches. Try another category or search.',
+                                ? 'Aucune alerte. Ajustez vos critères.'
+                                : store.loading ||
+                                      store.sources.any(
+                                        (s) =>
+                                            s['local'] != online &&
+                                            s['loading'] == true,
+                                      )
+                                ? 'Recherche des promotions…'
+                                : q.isNotEmpty || category != 'Tout'
+                                ? 'Aucun résultat pour ces critères.'
+                                : online
+                                ? 'Aucune réduction vérifiée. Consultez les sites ou actualisez.'
+                                : 'Aucune remise vérifiée. Choisissez un autre magasin ou consultez Glovo.',
                           ),
                         ),
                     ],
@@ -399,7 +517,7 @@ class _HomeState extends State<Home> {
                       crossAxisCount: cols,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 14,
-                      mainAxisExtent: wide ? 294 : 251,
+                      mainAxisExtent: wide ? 316 : 278,
                     ),
                     itemCount: list.length,
                     itemBuilder: (_, i) => ProductCard(list[i], store, i),
@@ -410,7 +528,7 @@ class _HomeState extends State<Home> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      'Online prices may change.\n${store.status}',
+                      'Les prix peuvent changer.\n${store.status}',
                       textAlign: TextAlign.center,
                     ),
                   ),

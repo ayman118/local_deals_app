@@ -2,10 +2,10 @@ const cities = [
   "Casablanca",
   "Rabat",
   "Marrakech",
-  "Tangier",
+  "Tanger",
   "Agadir",
-  "Fez",
-  "Meknes",
+  "Fès",
+  "Meknès",
   "Oujda",
 ];
-const categories = ['Tech', 'Fashion', 'Beauty', 'Sports', 'Home', 'Groceries'];
+const categories = ['Tech', 'Mode', 'Beauté', 'Sports', 'Maison', 'Épicerie'];

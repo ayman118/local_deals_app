@@ -1,6 +1,7 @@
 {
   "version": "2.0.0",
   "tasks": [
+    {"label":"DealDrop • Firefox","type":"process","command":"cmd.exe","args":["/c","start.cmd"],"problemMatcher":[]},
     {
       "label": "DealDrop • Backend",
       "type": "shell",
@@ -12,16 +13,16 @@
       "presentation": { "panel": "dedicated" }
     },
     {
-      "label": "DealDrop • Flutter web",
+      "label": "DealDrop • Android",
       "type": "shell",
-      "command": "flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8080",
+      "command": "flutter run -t lib/main.dart",
       "isBackground": true,
       "problemMatcher": [],
       "presentation": { "panel": "dedicated" }
     },
     {
       "label": "DealDrop • Start both",
-      "dependsOn": ["DealDrop • Backend", "DealDrop • Flutter web"],
+      "dependsOn": ["DealDrop • Backend", "DealDrop • Android"],
       "dependsOrder": "parallel",
       "problemMatcher": []
     }
