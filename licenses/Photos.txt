@@ -1,0 +1,23 @@
+Product images from DummyJSON sample catalog. Classroom demonstration only.
+152.webp https://cdn.dummyjson.com/product-images/sports-accessories/tennis-racket/1.webp
+7.webp https://cdn.dummyjson.com/product-images/fragrances/chanel-coco-noir-eau-de/1.webp
+16.webp https://cdn.dummyjson.com/product-images/groceries/apple/1.webp
+88x0.webp https://cdn.dummyjson.com/product-images/mens-shoes/nike-air-jordan-1-red-and-black/2.webp
+90x0.webp https://cdn.dummyjson.com/product-images/mens-shoes/puma-future-rider-trainers/2.webp
+140.webp https://cdn.dummyjson.com/product-images/sports-accessories/basketball/1.webp
+103.webp https://cdn.dummyjson.com/product-images/mobile-accessories/apple-homepod-mini-cosmic-grey/1.webp
+43.webp https://cdn.dummyjson.com/product-images/home-decoration/decoration-swing/1.webp
+78.webp https://cdn.dummyjson.com/product-images/laptops/apple-macbook-pro-14-inch-space-grey/1.webp
+101.webp https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods-max-silver/1.webp
+33.webp https://cdn.dummyjson.com/product-images/groceries/mulberry/1.webp
+100.webp https://cdn.dummyjson.com/product-images/mobile-accessories/apple-airpods/1.webp
+147.webp https://cdn.dummyjson.com/product-images/sports-accessories/football/1.webp
+106.webp https://cdn.dummyjson.com/product-images/mobile-accessories/apple-watch-series-4-gold/1.webp
+175.webp https://cdn.dummyjson.com/product-images/womens-bags/white-faux-leather-backpack/1.webp
+52.webp https://cdn.dummyjson.com/product-images/kitchen-accessories/carbon-steel-wok/1.webp
+10.webp https://cdn.dummyjson.com/product-images/fragrances/gucci-bloom-eau-de/1.webp
+91.webp https://cdn.dummyjson.com/product-images/mens-shoes/sports-sneakers-off-white-&-red/1.webp
+172.webp https://cdn.dummyjson.com/product-images/womens-bags/blue-women's-handbag/1.webp
+85.webp https://cdn.dummyjson.com/product-images/mens-shirts/man-plaid-shirt/1.webp
+93.webp https://cdn.dummyjson.com/product-images/mens-watches/brown-leather-belt-watch/1.webp
+34.webp https://cdn.dummyjson.com/product-images/groceries/nescafe-coffee/1.webp

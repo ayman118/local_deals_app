@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "DealDrop • Backend",
+      "type": "shell",
+      "command": "npm start",
+      "windows": { "command": "npm.cmd start" },
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "DealDrop • Flutter web",
+      "type": "shell",
+      "command": "flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8080",
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated" }
+    },
+    {
+      "label": "DealDrop • Start both",
+      "dependsOn": ["DealDrop • Backend", "DealDrop • Flutter web"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    }
+  ]
+}
